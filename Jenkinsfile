@@ -7,6 +7,11 @@ pipeline {
     triggers {
         pollSCM('H/2 * * * *')
     }
+    environment {
+        DOCKERHUB_USER = '<your_dockerhub_user>'
+        BACKEND_IMAGE  = "${DOCKERHUB_USER}/gestionprojets-backend"
+        FRONTEND_IMAGE = "${DOCKERHUB_USER}/gestionprojets-frontend"
+    }
     stages {
         stage('Checkout') {
             steps { checkout scm }
@@ -35,10 +40,29 @@ pipeline {
                 archiveArtifacts artifacts: 'backend/target/*.jar', fingerprint: true
             }
         }
+        stage('Docker Build') {
+            steps {
+                sh 'docker build -t $BACKEND_IMAGE:$BUILD_NUMBER -t $BACKEND_IMAGE:latest ./backend'
+                sh 'docker build -t $FRONTEND_IMAGE:$BUILD_NUMBER -t $FRONTEND_IMAGE:latest ./frontend'
+            }
+        }
+        stage('Docker Push') {
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'dockerhub',
+                                 usernameVariable: 'DH_USER', passwordVariable: 'DH_TOKEN')]) {
+                    sh 'echo "$DH_TOKEN" | docker login -u "$DH_USER" --password-stdin'
+                    sh 'docker push $BACKEND_IMAGE:$BUILD_NUMBER'
+                    sh 'docker push $BACKEND_IMAGE:latest'
+                    sh 'docker push $FRONTEND_IMAGE:$BUILD_NUMBER'
+                    sh 'docker push $FRONTEND_IMAGE:latest'
+                }
+            }
+        }
     }
     post {
-        always { sh 'docker rm -f ci-mysql || true' }
+        always {
+            sh 'docker rm -f ci-mysql || true'
+            sh 'docker logout || true'
+        }
     }
 }
-Rédiger
-Écrire à Ahlem Kaabi
