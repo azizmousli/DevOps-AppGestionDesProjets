@@ -223,6 +223,7 @@ pipeline {
 | Conteneurisation | Docker *(à venir)* |
 
 ---
+CI TEST 
 
 ## 👤 Auteur
 
